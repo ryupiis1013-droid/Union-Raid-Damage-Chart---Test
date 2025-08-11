@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>시삐보털 유니온 차트</title>
+  <!-- 세련된 가독성 폰트 (막히면 자동으로 시스템 폰트 폴백됨) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0e1116;         /* 배경(어두운 회청) */
+      --panel:#121723;      /* 카드 배경 */
+      --text:#e8eef9;       /* 기본 텍스트 */
+      --muted:#9aa3b2;      /* 보조 텍스트 */
+      --grid:#1f2633;       /* 차트 그리드 */
+      /* 팔레트 (몬스터별) */
+  --c-talkative:#DB4437;   /* 빨강 */
+  --c-materialH:#F4B400;   /* 노랑 */
+  --c-rebuild:#0F9D58;     /* 초록 */
+  --c-victorso:#4285F4;    /* 파랑 */
+  --c-latence:#FF6F00;     /* 주황 */
+    }
+    *{ box-sizing: border-box; }
+    body{
+      margin:0; padding:32px;
+      background: linear-gradient(180deg,#0b0f14 0%, #0f1520 100%);
+      color:var(--text);
+      font-family: Inter,"Noto Sans KR",system-ui,-apple-system,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    }
+    .wrap{
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+    h1{
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: .2px;
+      margin: 0 0 6px;
+    }
+    .sub{
+      color:var(--muted);
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+    .card{
+      background: var(--panel);
+      border: 1px solid #1a2130;
+      border-radius: 18px;
+      padding: 18px 18px 8px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.03);
+    }
+    #root{ width: 100%; height: 560px; }
+    /* Recharts 툴팁 기본 스타일 보정용 (우린 커스텀 툴팁 씀) */
+    .recharts-default-tooltip{ border:0!important; background:transparent!important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>시삐보털 유니온 레이드 차트 SAMPLE</h1>
+    <div class="sub">test 버전입니다.</div>
+    <div class="card">
+      <div id="root"></div>
+    </div>
+  </div>
+
+  <!-- 순서 중요: React -> ReactDOM -> PropTypes -> Recharts(UMD 1.8.5) -->
+  <script src="https://unpkg.com/react@16.14.0/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@16.14.0/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/prop-types@15.8.1/prop-types.min.js"></script>
+  <script src="https://unpkg.com/recharts@1.8.5/umd/Recharts.min.js"></script>
+
+  <script>
+    const { useMemo } = React;
+    const {
+      BarChart, Bar, XAxis, YAxis, Tooltip,
+      ResponsiveContainer, CartesianGrid, Legend
+    } = Recharts;
+
+    // 팔레트 (고정 색상)
+    const MONSTER_COLORS = {
+      "토커티브":  getComputedStyle(document.documentElement).getPropertyValue('--c-talkative').trim() || "#5b8ff9",
+      "마테리얼H": getComputedStyle(document.documentElement).getPropertyValue('--c-materialH').trim() || "#61ddaa",
+      "리빌드스푸키": getComputedStyle(document.documentElement).getPropertyValue('--c-rebuild').trim() || "#65789b",
+      "빅토르소":  getComputedStyle(document.documentElement).getPropertyValue('--c-victorso').trim() || "#f6bd16",
+      "레이턴스":  getComputedStyle(document.documentElement).getPropertyValue('--c-latence').trim() || "#7262fd",
+    };
+
+    const rawRows = `캐스터아르토리아,토커티브,5753546258
+캐스터아르토리아,토커티브,3275989285
+캐스터아르토리아,마테리얼H,2057768171
+아카자와레드,토커티브,7973149340
+아카자와레드,토커티브,6540403882
+아카자와레드,토커티브,9274231976
+된장통폭발,토커티브,4122467458
+된장통폭발,토커티브,7823220221
+된장통폭발,토커티브,10217218435
+라붕이드디어각성,토커티브,2493259690
+라붕이드디어각성,마테리얼H,3753578745
+김태훈,토커티브,6681667695
+라붕이드디어각성,리빌드스푸키,1717616243
+리세,마테리얼H,3761178985
+김태훈,리빌드스푸키,8336362654
+김태훈,마테리얼H,7605329773
+리세,토커티브,5219395337
+리세,빅토르소,3028312130
+다이핀치,빅토르소,4499494985
+야스,빅토르소,9588441638
+야스,마테리얼H,9771493741
+야스,토커티브,12720856078
+이브,토커티브,11470035713
+알로에,마테리얼H,8260024270
+알로에,리빌드스푸키,6595268909
+알로에,빅토르소,7124455447
+이브,마테리얼H,8865557037
+이브,빅토르소,8180183485
+슈엔애호가,빅토르소,5731225861
+슈엔애호가,리빌드스푸키,5107033091
+슈엔애호가,레이턴스,6476982866
+크모레,빅토르소,4485471020
+미래,토커티브,16641594588
+미카미카,마테리얼H,12819779530
+리유,레이턴스,5600017493
+미카미카,리빌드스푸키,8816883517
+크모레,마테리얼H,7593404394
+미카미카,빅토르소,8197130468
+미래,마테리얼H,17804745134
+다이핀치,레이턴스,9685073046
+미래,레이턴스,17133432393
+크모레,리빌드스푸키,6260743219
+이별의꽃,마테리얼H,15116629131
+테르미엔,마테리얼H,12077146334
+태연,리빌드스푸키,6699810658
+태연,마테리얼H,6115688300
+태연,레이턴스,7300754562
+이별의꽃,빅토르소,11813487365
+테르미엔,리빌드스푸키,8005939909
+다이핀치,리빌드스푸키,5290359083
+이별의꽃,레이턴스,22452463271
+테르미엔,토커티브,10097628078
+끄앙,마테리얼H,7836618580
+끄앙,리빌드스푸키,9148267144
+끄앙,빅토르소,7880818020
+REF,빅토르소,3505379410
+REF,레이턴스,4411477094
+GESTIRN,마테리얼H,12672586420
+NAVIS,마테리얼H,14730285055
+NAVIS,레이턴스,15413232077
+JY,빅토르소,5517046497
+JY,레이턴스,5617800537
+NAVIS,토커티브,13190136246
+세트,빅토르소,5841590644
+세트,리빌드스푸키,6732640280
+임플래커블,레이턴스,5765045861
+세트,토커티브,7269402739
+임플래커블,리빌드스푸키,8111565441
+임플래커블,빅토르소,5910898484
+GESTIRN,리빌드스푸키,9993660192
+GESTIRN,빅토르소,8552343746
+퀸틸,리빌드스푸키,9040128860`;
+
+    const MONSTERS = ["토커티브","마테리얼H","리빌드스푸키","빅토르소","레이턴스"];
+
+    const parseRows = (text) =>
+      text.trim().split("\n").map(line => {
+        const [name, monster, dmg] = line.split(",");
+        return { name: name.trim(), monster: monster.trim(), damage: Number(dmg.trim()) };
+      });
+
+    const aggregateByName = (rows) => {
+      const map = new Map();
+      for (const r of rows) {
+        if (!map.has(r.name)) map.set(r.name, { name: r.name });
+        const agg = map.get(r.name);
+        agg[r.monster] = (agg[r.monster] || 0) + r.damage;
+      }
+      const list = Array.from(map.values()).map(a => {
+        a.total = MONSTERS.reduce((s, m) => s + (a[m] || 0), 0);
+        return a;
+      });
+      list.sort((a, b) => b.total - a.total);
+      return list;
+    };
+
+    const formatKoreanNumber = (n) => {
+      if (n >= 1_0000_0000_0000) return (n / 1_0000_0000_0000).toFixed(2) + "조";
+      if (n >= 1_0000_0000)    return (n / 1_0000_0000).toFixed(2) + "억";
+      return (n || 0).toLocaleString();
+    };
+
+    const CustomTooltip = ({ active, payload, label }) => {
+      if (!active || !payload || !payload.length) return null;
+      const total = payload.reduce((s, p) => s + (p.value || 0), 0);
+      return React.createElement(
+        "div",
+        { style: {
+            background: "rgba(18,22,35,.96)", color:"#eaf0ff",
+            padding:"12px 14px", borderRadius:12,
+            boxShadow:"0 10px 30px rgba(0,0,0,.35)", fontSize:12, minWidth: 220
+        }},
+        React.createElement("div", { style:{fontWeight:700, marginBottom:8, letterSpacing:.2} }, label),
+        ...payload.filter(p=>p.value>0).map(p =>
+          React.createElement("div", { key:p.dataKey, style:{display:"flex", gap:10, alignItems:"center", lineHeight:1.5} },
+            React.createElement("span", {style:{width:10,height:10,background:p.color,display:"inline-block",borderRadius:3,opacity:.95}}),
+            React.createElement("span", {style:{opacity:.9}}, p.name),
+            React.createElement("span", {style:{marginLeft:"auto", fontVariantNumeric:"tabular-nums"}}, formatKoreanNumber(p.value))
+          )
+        ),
+        React.createElement("hr", { style:{border:0,borderTop:"1px solid rgba(255,255,255,.10)", margin:"8px 0"} }),
+        React.createElement("div", { style:{display:"flex", gap:8} },
+          React.createElement("span", {style:{opacity:.8}}, "합계"),
+          React.createElement("span", {style:{marginLeft:"auto", fontWeight:700}}, formatKoreanNumber(total))
+        )
+      );
+    };
+
+    function App() {
+      const data = useMemo(() => aggregateByName(parseRows(rawRows)), []);
+
+      const axisTick = { fill: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || "#9aa3b2", fontSize: 11 };
+      const labelTick = { fill: "#c6d2e6", fontSize: 12 };
+
+      return React.createElement(
+        ResponsiveContainer, { width: "100%", height: 520 },
+        React.createElement(
+          BarChart, { data, margin:{ top:24, right:24, left:12, bottom:80 } },
+          React.createElement(CartesianGrid, { stroke: getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() || "#1f2633", vertical:false }),
+          React.createElement(XAxis, { dataKey:"name", interval:0, angle:-30, textAnchor:"end", height:70, tick: axisTick }),
+          React.createElement(YAxis, { tickFormatter: formatKoreanNumber, tick: axisTick }),
+          React.createElement(Tooltip, { content: React.createElement(CustomTooltip) }),
+          React.createElement(Legend, { wrapperStyle:{ bottom: 0, color:"#cbd6ea" }, iconType:"circle",
+            formatter: (value) => React.createElement("span", { style:{ color:"#cbd6ea", fontSize:12 } }, value)
+          }),
+          ...Object.keys(MONSTER_COLORS).map(m =>
+            React.createElement(Bar, {
+              key:m, dataKey:m, stackId:"total", name:m,
+              fill: MONSTER_COLORS[m], radius:[4,4,0,0]
+            })
+          )
+        )
+      );
+    }
+
+    ReactDOM.render(React.createElement(App), document.getElementById("root"));
+  </script>
+
+  <!-- 참고: file:// 에서 CDN이 막히면
+       1) 위 4개 스크립트를 같은 폴더에 내려받아 로컬 경로로 연결하거나,
+          python -m http.server 5500  후  http://localhost:5500/test.html 로 접속하세요. -->
+</body>
+</html>
